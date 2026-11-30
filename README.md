@@ -123,3 +123,7 @@ sha=$(curl -fsSL "https://ppenss.github.io/$tag/boards.json" | python3 -c \
 ```
 
 For a full OpenWrt source build, `axt1800-boost.patch` adds the same ladder to the AXT1800 board source. Apply it with `git apply /path/to/axt1800-boost.patch` in an OpenWrt checkout at tag `v25.12.6`, selecting profile `glinet_gl-axt1800` under `qualcommax/ipq60xx`. [Official OpenWrt images and checksums](https://downloads.openwrt.org/releases/25.12.6/targets/qualcommax/ipq60xx/) · [OpenWrt board source](https://github.com/openwrt/openwrt/blob/v25.12.6/target/linux/qualcommax/files/arch/arm64/boot/dts/qcom/ipq6000-gl-axt1800.dts)
+
+## Tests
+
+`tests/run-ladder-tests.sh` runs `boost-ladder.sh` under busybox ash against a fake cpufreq tree (`tests/fake-sysfs.sh`). It covers the speed-up check, a wrong hash on one core, a bad `STEPS` value and an interrupted run, and checks that each one leaves boost off. `tests/check_metadata.py` lists the metadata blocks at the end of a sysupgrade image and checks their CRCs.
