@@ -137,6 +137,14 @@ sha=$(curl -fsSL "https://ppenss.github.io/$tag/boards.json" | python3 -c \
 /usr/bin/python3 build_images.py --sha256 "$sha" "$img" axt1800-boost-sysupgrade.bin
 ```
 
+`--ipq6000-steps` replaces the 1.2 GHz class ladder with your own steps in MHz (whole 24 MHz steps), for example a fine ladder that maps where the speed stops scaling:
+
+```sh
+/usr/bin/python3 build_images.py --sha256 "$sha" \
+  --ipq6000-steps 1272,1344,1416,1488,1512,1536,1560,1584,1608,1632,1656,1680 \
+  "$img" axt1800-probe-sysupgrade.bin
+```
+
 For a full OpenWrt source build, `axt1800-boost.patch` adds the same ladder to the AXT1800 board source. Apply it with `git apply /path/to/axt1800-boost.patch` in an OpenWrt checkout at tag `v25.12.6`, selecting profile `glinet_gl-axt1800` under `qualcommax/ipq60xx`. [Official OpenWrt images and checksums](https://downloads.openwrt.org/releases/25.12.6/targets/qualcommax/ipq60xx/) · [OpenWrt board source](https://github.com/openwrt/openwrt/blob/v25.12.6/target/linux/qualcommax/files/arch/arm64/boot/dts/qcom/ipq6000-gl-axt1800.dts)
 
 ## Tests

@@ -104,7 +104,14 @@ def boost_dtb(stock_dtb):
         voltage = bytes(board.getprop(stock, "opp-microvolt"))
         latency = bytes(board.getprop(stock, "clock-latency-ns"))
         for hz in ladder:
-            new = board.add_subnode(board.path_offset(OPP_TABLE), f"opp-{hz}")
+            table = board.path_offset(OPP_TABLE)
+            # A stock node of another class may already use the name (1.512 and
+            # 1.608 GHz); the kernel skips that one on this class, so only the
+            # name has to differ.
+            name = f"opp-{hz}"
+            if board.subnode_offset(table, name, [libfdt.FDT_ERR_NOTFOUND]) >= 0:
+                name += "-boost"
+            new = board.add_subnode(table, name)
             board.setprop_u64(new, "opp-hz", hz)
             board.setprop_u32(new, "opp-supported-hw", mask)
             board.setprop(new, "opp-microvolt", voltage)
@@ -238,14 +245,32 @@ def build(stock, expected_sha256):
     return result
 
 
+def parse_steps(text, ceiling_hz):
+    """Comma-separated MHz -> Hz, checked against the class ceiling."""
+    steps = tuple(int(mhz) * 1_000_000 for mhz in text.split(","))
+    if list(steps) != sorted(set(steps)):
+        raise ValueError("steps must be in rising order, without repeats")
+    for hz in steps:
+        if hz % 24_000_000 or not ceiling_hz < hz <= 2_000_000_000:
+            raise ValueError(f"{hz // 1_000_000} MHz: steps must be whole 24 MHz "
+                             f"steps above {ceiling_hz // 1_000_000} MHz, at most 2000 MHz")
+    return steps
+
+
 def main():
     parser = argparse.ArgumentParser(description=__doc__,
                                      formatter_class=argparse.RawDescriptionHelpFormatter)
     parser.add_argument("stock", type=Path, help="official AXT1800 .itb or sysupgrade .bin")
     parser.add_argument("output", type=Path, help="new path for the boosted image")
     parser.add_argument("--sha256", help="refuse the input unless it has this SHA-256")
+    parser.add_argument("--ipq6000-steps", metavar="MHZ,...",
+                        help="replace the 1.2 GHz class ladder, e.g. 1488,1512,1536")
     args = parser.parse_args()
+    global LADDERS
     try:
+        if args.ipq6000_steps:
+            ceiling, mask, _ = LADDERS[0]
+            LADDERS = ((ceiling, mask, parse_steps(args.ipq6000_steps, ceiling)), LADDERS[1])
         result = build(args.stock.read_bytes(), args.sha256)
         print("[4/4] Writing output", flush=True)
         # Publish the complete image atomically; an existing file is preserved.

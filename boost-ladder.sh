@@ -193,7 +193,7 @@ for f in $steps; do
 	run_rounds "$f" "$ROUNDS"
 	expected=$(( f * 1000 / stock ))
 	measured=$(( base * 1000 / best ))
-	line="  $(mhz "$f"): fastest $((best * 10)) ms, speed-up x$((measured / 1000)).$(printf '%03d' $((measured % 1000))) for a clock ratio of x$((expected / 1000)).$(printf '%03d' $((expected % 1000)))"
+	line="  $(mhz "$f"): fastest $((best * 10)) ms, speed-up x$((measured / 1000)).$(printf '%03d' $((measured % 1000))) for a clock ratio of x$((expected / 1000)).$(printf '%03d' $((expected % 1000))), runs like $(( stock * measured / 1000000 )) MHz"
 	log "$line"
 	# The hashing scales with the clock; far less speed-up than the clock ratio
 	# means the CPU is not running at the clock the driver reports.
