@@ -98,6 +98,14 @@ cmd /c "ssh root@192.168.1.1 ROUNDS=300 STEPS=1488000 sh -s < boost-ladder.sh" |
 
 Plain `scp` needs an SFTP server on the router, which ppe-nss has. On firmware with Dropbear, use `scp -O`.
 
+## Measure real-world gain
+
+`bench-openssl.sh` measures encryption speed with `openssl speed` on all 4 cores, at stock and at each boost step: AES-256-GCM and ChaCha20-Poly1305 (the cipher WireGuard uses), with 16 KiB blocks. It prints each cipher's speed, the gain over stock and the clock that gain corresponds to, and switches boost off on exit. It needs `openssl`, which ppe-nss includes (`apk add openssl-util` elsewhere).
+
+```sh
+ssh root@$router 'sh -s' < bench-openssl.sh | tee bench.log
+```
+
 ## Use a boost step
 
 Turning boost on immediately raises the clock limit to the top step, so set your step's limit straight after it:
