@@ -15,6 +15,8 @@
 #   ROUNDS      rounds per boost step (default 5; use 300 for a ~10 minute soak)
 #   BASE_ROUNDS rounds at the stock clock for the reference (default 5)
 #   MIB         size of the random block in MiB (default 16)
+#   BLOCK_KIB   block size in KiB instead; 128 fits in the CPU cache, which
+#               takes memory speed out of the speed-up figures
 #   PASSES      hashes of the block per core per round (default 4)
 #   TEMP_LIMIT  stop above this CPU temperature, in millidegrees C (default 95000)
 
@@ -27,6 +29,7 @@ PASSES=${PASSES:-4}
 TEMP_LIMIT=${TEMP_LIMIT:-95000}
 SYS=${SYS:-/sys}
 SYSINFO=${SYSINFO:-/tmp/sysinfo}
+BLOCK_KIB=${BLOCK_KIB:-$((MIB * 1024))}
 
 cpu=$SYS/devices/system/cpu/cpufreq
 p=$cpu/policy0
@@ -72,7 +75,7 @@ done
 first=${steps%% *}
 
 log "Board $board, stock ceiling $(mhz "$stock"), boost steps: $steps"
-log "Each round hashes a ${MIB} MiB block $PASSES times on each of 4 cores; $BASE_ROUNDS rounds at stock, $ROUNDS per boost step."
+log "Each round hashes a ${BLOCK_KIB} KiB block $PASSES times on each of 4 cores; $BASE_ROUNDS rounds at stock, $ROUNDS per boost step."
 [ -n "$tz" ] || log "No cpu-thermal zone found; temperatures are not checked."
 
 # ----------------------------------------------------------------- cleanup
@@ -95,7 +98,7 @@ trap 'exit 130' HUP INT TERM
 # --------------------------------------------------------------- workload
 
 mkdir -p "$work"
-dd if=/dev/urandom of="$work/block" bs=1M count="$MIB" 2>/dev/null
+dd if=/dev/urandom of="$work/block" bs=1024 count="$BLOCK_KIB" 2>/dev/null
 files=
 i=0
 while [ $i -lt "$PASSES" ]; do files="$files $work/block"; i=$((i + 1)); done
