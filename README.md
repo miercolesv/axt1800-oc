@@ -83,6 +83,21 @@ ssh root@$router 'ROUNDS=300 STEPS=1488000 sh -s' < boost-ladder.sh | tee soak.l
 
 Other settings are listed at the top of the script.
 
+### On Windows
+
+PowerShell has no `<` input redirection, so pass the script through `cmd /c`. Download the scripts with `curl.exe` rather than cloning, so they keep Linux line endings:
+
+```powershell
+curl.exe -fLO https://raw.githubusercontent.com/miercolesv/axt1800-oc/main/boost-flash.sh
+curl.exe -fLO https://raw.githubusercontent.com/miercolesv/axt1800-oc/main/boost-ladder.sh
+scp axt1800-boost-ppe-nss-20261129T185655Z-sysupgrade.bin boost-flash.sh root@192.168.1.1:/tmp/
+ssh root@192.168.1.1 sh /tmp/boost-flash.sh /tmp/axt1800-boost-ppe-nss-20261129T185655Z-sysupgrade.bin
+cmd /c "ssh root@192.168.1.1 sh -s < boost-ladder.sh" | Tee-Object ladder.log
+cmd /c "ssh root@192.168.1.1 ROUNDS=300 STEPS=1488000 sh -s < boost-ladder.sh" | Tee-Object soak.log
+```
+
+Plain `scp` needs an SFTP server on the router, which ppe-nss has. On firmware with Dropbear, use `scp -O`.
+
 ## Use a boost step
 
 Turning boost on immediately raises the clock limit to the top step, so set your step's limit straight after it:

@@ -12,14 +12,16 @@
 #
 # Settings (put them before "sh -s", e.g. 'ROUNDS=60 STEPS=1488000 sh -s'):
 #   STEPS       boost steps to test, in kHz (default: all, lowest first)
-#   ROUNDS      rounds per step (default 5; use 60 or more for a soak test)
+#   ROUNDS      rounds per boost step (default 5; use 300 for a ~10 minute soak)
+#   BASE_ROUNDS rounds at the stock clock for the reference (default 5)
 #   MIB         size of the random block in MiB (default 16)
 #   PASSES      hashes of the block per core per round (default 4)
-#   TEMP_LIMIT  stop above this CPU temperature, in m°C (default 95000)
+#   TEMP_LIMIT  stop above this CPU temperature, in millidegrees C (default 95000)
 
 set -eu
 
 ROUNDS=${ROUNDS:-5}
+BASE_ROUNDS=${BASE_ROUNDS:-5}
 MIB=${MIB:-16}
 PASSES=${PASSES:-4}
 TEMP_LIMIT=${TEMP_LIMIT:-95000}
@@ -70,7 +72,7 @@ done
 first=${steps%% *}
 
 log "Board $board, stock ceiling $(mhz "$stock"), boost steps: $steps"
-log "Each round hashes a ${MIB} MiB block $PASSES times on each of 4 cores; $ROUNDS rounds per step."
+log "Each round hashes a ${MIB} MiB block $PASSES times on each of 4 cores; $BASE_ROUNDS rounds at stock, $ROUNDS per boost step."
 [ -n "$tz" ] || log "No cpu-thermal zone found; temperatures are not checked."
 
 # ----------------------------------------------------------------- cleanup
@@ -117,23 +119,24 @@ round() {
 	for n in 1 2 3 4; do [ "$(cat "$work/out.$n")" = "$ref" ] || bad=$((bad + 1)); done
 }
 
-# Runs $ROUNDS rounds at clock $1 and sets $best (fastest round, centiseconds).
+# Runs $2 rounds at clock $1 and sets $best (fastest round, centiseconds).
 # Stops the script on a wrong hash, a clock change or the temperature limit.
 run_rounds() {
 	best=
 	r=1
-	while [ $r -le "$ROUNDS" ]; do
-		log "  round $r/$ROUNDS running..."
+	while [ $r -le "$2" ]; do
+		log "  round $r/$2 running..."
 		round
 		t=$(temp)
 		now=$(cat "$p/cpuinfo_cur_freq")
-		log "  round $r/$ROUNDS: $((elapsed * 10)) ms, hashes $((4 - bad))/4 correct, CPU $((t / 1000)) °C, clock $(mhz "$now")"
+		log "  round $r/$2: $((elapsed * 10)) ms, hashes $((4 - bad))/4 correct, CPU $((t / 1000)) C, clock $(mhz "$now")"
 		[ "$bad" -eq 0 ] || fail "$(mhz "$1"): $bad of 4 cores computed a wrong hash"
 		[ "$now" = "$1" ] || fail "$(mhz "$1"): the clock dropped to $(mhz "$now") during the round (thermal throttling?)"
-		[ "$t" -lt "$TEMP_LIMIT" ] || fail "$(mhz "$1"): CPU reached $((t / 1000)) °C (limit $((TEMP_LIMIT / 1000)) °C)"
+		[ "$t" -lt "$TEMP_LIMIT" ] || fail "$(mhz "$1"): CPU reached $((t / 1000)) C (limit $((TEMP_LIMIT / 1000)) C)"
 		if [ -z "$best" ] || [ "$elapsed" -lt "$best" ]; then best=$elapsed; fi
 		r=$((r + 1))
-	done
+	done	# A round shorter than the 10 ms timer step would divide by zero below.
+	[ "$best" -gt 0 ] || best=1
 }
 
 passed=
@@ -159,7 +162,7 @@ log "=== Stock $(mhz "$stock"): reference hashes and baseline speed"
 echo performance >"$p/scaling_governor"
 sleep 1
 base=0
-run_rounds "$stock"
+run_rounds "$stock" "$BASE_ROUNDS"
 base=$best
 
 # ----------------------------------------------------------------- ladder
@@ -179,7 +182,7 @@ for f in $steps; do
 	sleep 1
 	now=$(cat "$p/cpuinfo_cur_freq")
 	[ "$now" = "$f" ] || fail "$(mhz "$f"): the driver reports $(mhz "$now")"
-	run_rounds "$f"
+	run_rounds "$f" "$ROUNDS"
 	expected=$(( f * 1000 / stock ))
 	measured=$(( base * 1000 / best ))
 	line="  $(mhz "$f"): fastest $((best * 10)) ms, speed-up x$((measured / 1000)).$(printf '%03d' $((measured % 1000))) for a clock ratio of x$((expected / 1000)).$(printf '%03d' $((expected % 1000)))"
