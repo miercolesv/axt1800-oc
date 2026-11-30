@@ -1,19 +1,24 @@
 diff --git a/target/linux/qualcommax/files/arch/arm64/boot/dts/qcom/ipq6000-gl-axt1800.dts b/target/linux/qualcommax/files/arch/arm64/boot/dts/qcom/ipq6000-gl-axt1800.dts
-index ca9ef8c..e7d0b39 100644
+index ca9ef8c..9217264 100644
 --- a/target/linux/qualcommax/files/arch/arm64/boot/dts/qcom/ipq6000-gl-axt1800.dts
 +++ b/target/linux/qualcommax/files/arch/arm64/boot/dts/qcom/ipq6000-gl-axt1800.dts
-@@ -84,6 +84,105 @@
+@@ -84,6 +84,110 @@
  	};
  };
  
 +/*
 + * Experimental boost ladder, off at boot; enable with
-+ * /sys/devices/system/cpu/cpufreq/boost. Steps are whole 24 MHz PLL steps up
-+ * to about 30% over each speed class's ceiling. opp-microvolt is copied from
-+ * that ceiling and has no effect: this board has no cpu-supply.
++ * /sys/devices/system/cpu/cpufreq/boost. Steps are whole 24 MHz PLL steps.
++ * opp-microvolt is copied from the class ceiling and has no effect: this
++ * board has no cpu-supply.
 + */
 +&cpu_opp_table {
-+	/* IPQ6000 class (opp-supported-hw bit 2), stock ceiling 1.200 GHz */
++	/*
++	 * IPQ6000 class (opp-supported-hw bit 2), stock ceiling 1.200 GHz. On a
++	 * tested unit the real speed stops rising at about 1.52 GHz, so the
++	 * ladder ends at 1.512 GHz. That node needs its own name: a node named
++	 * opp-1512000000 would merge into the 1.5 GHz class's stock node.
++	 */
 +	opp-1272000000 {
 +		opp-hz = /bits/ 64 <1272000000>;
 +		opp-microvolt = <850000>;
@@ -46,16 +51,16 @@ index ca9ef8c..e7d0b39 100644
 +		turbo-mode;
 +	};
 +
-+	opp-1560000000 {
-+		opp-hz = /bits/ 64 <1560000000>;
++	opp-1512000000-boost {
++		opp-hz = /bits/ 64 <1512000000>;
 +		opp-microvolt = <850000>;
 +		opp-supported-hw = <0x4>;
 +		clock-latency-ns = <200000>;
 +		turbo-mode;
 +	};
 +
-+	/* 1.5 GHz class (bit 1), stock ceiling 1.512 GHz; 1.800 GHz is skipped
-+	 * because the stock table already has a node of that name. */
++	/* 1.5 GHz class (bit 1), stock ceiling 1.512 GHz, untested; 1.800 GHz is
++	 * skipped because the stock table already has a node of that name. */
 +	opp-1584000000 {
 +		opp-hz = /bits/ 64 <1584000000>;
 +		opp-microvolt = <937500>;

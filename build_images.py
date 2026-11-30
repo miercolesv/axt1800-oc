@@ -43,13 +43,15 @@ STOCK_OPPS = {
     1_800_000_000: 0x1,
 }
 
-# Boost steps per speed class, on whole 24 MHz PLL steps, ending about 30%
-# above the class ceiling. The 1.5 GHz ladder skips 1.800 GHz because the
-# stock table already has a node of that name.
+# Boost steps per speed class, on whole 24 MHz PLL steps. On a tested IPQ6000
+# unit the real speed stops rising at about 1.52 GHz (speed-ups measured with
+# hashing and OpenSSL stay flat from 1.536 to 1.680 GHz), so its ladder ends at
+# 1.512 GHz. The 1.5 GHz class ladder, up to about 30% above its ceiling, is
+# untested; it skips 1.800 GHz because a stock node already has that name.
 LADDERS = (
     # (class ceiling Hz, speed-bin mask, boost steps Hz)
     (1_200_000_000, 0x4, (1_272_000_000, 1_344_000_000, 1_416_000_000,
-                          1_488_000_000, 1_560_000_000)),
+                          1_488_000_000, 1_512_000_000)),
     (1_512_000_000, 0x2, (1_584_000_000, 1_656_000_000, 1_728_000_000,
                           1_824_000_000, 1_896_000_000, 1_968_000_000)),
 )

@@ -26,7 +26,7 @@ mkdir -p "$d/bin"
 printf '#!/bin/sh\nsleep 0.5\nexec busybox sha256sum "$@"\n' >"$d/bin/sha256sum"
 chmod +x "$d/bin/sha256sum"
 ladder_env PATH="$d/bin:$PATH" busybox sh "$ladder" >"$d/log" 2>&1
-expect "speed-up is well below the clock ratio"; stop
+expect "speed-up is below 98% of the clock ratio"; stop
 
 echo "bad STEPS"; start
 ladder_env STEPS=1500000 busybox sh "$ladder" >"$d/log" 2>&1

@@ -1,13 +1,26 @@
 # GL-AXT1800 CPU boost ladder
 
-These images give the GL.iNet Slate AX a ladder of experimental boost clocks, ending about 30% above the stock CPU ceiling. The kernel picks the ladder for the chip's speed class. Boost is off at every boot, so a power-cycle always brings the router back to stock clocks.
+These images give the GL.iNet Slate AX a ladder of experimental boost clocks above the stock CPU ceiling. The kernel picks the ladder for the chip's speed class. Boost is off at every boot, so a power-cycle always brings the router back to stock clocks.
 
 | Speed class | Stock ceiling | Boost steps (GHz) | Top step |
 | --- | --- | --- | --- |
-| IPQ6000 | 1.200 GHz | 1.272, 1.344, 1.416, 1.488, 1.560 | +30.0% |
-| 1.5 GHz | 1.512 GHz | 1.584, 1.656, 1.728, 1.824, 1.896, 1.968 | +30.16% |
+| IPQ6000 | 1.200 GHz | 1.272, 1.344, 1.416, 1.488, 1.512 | +26.0% (tested) |
+| 1.5 GHz | 1.512 GHz | 1.584, 1.656, 1.728, 1.824, 1.896, 1.968 | +30.16% (untested) |
 
 To find your class, run `cat /sys/devices/system/cpu/cpufreq/policy0/scaling_available_frequencies` on the router. The highest value is 1200000 or 1512000 (kHz). All steps are whole 24 MHz PLL steps. The 1.5 GHz ladder goes from 1.728 to 1.824 GHz because the stock table already has a 1.800 GHz entry for the unlimited class.
+
+## Measured results (one IPQ6000 unit)
+
+The real speed rises with the clock up to 1.512 GHz and stops at about 1.52 GHz. Steps from 1.536 to 1.680 GHz were set and reported by the driver without errors, but every benchmark ran exactly as fast as at 1.512 GHz, so the IPQ6000 ladder ends there. The figures are 4-core results, against 1.200 GHz stock:
+
+| Clock | Hashing (cache-sized block) | AES-256-GCM, 16 KiB | ChaCha20-Poly1305, 16 KiB |
+| --- | --- | --- | --- |
+| 1.200 GHz (stock) | x1.000 | 1899 MB/s | 791 MB/s |
+| 1.488 GHz | x1.245 | 2349 MB/s (x1.236) | 986 MB/s (x1.245) |
+| 1.512 GHz | x1.264 | 2406 MB/s (x1.266) | 997 MB/s (x1.259) |
+| 1.536 to 1.680 GHz | x1.269 to x1.274 | 2394 to 2403 MB/s | 997 to 1001 MB/s |
+
+The CPU stayed at 51 to 54 °C throughout, with every hash correct. The cause of the cap is unknown; 1.512 GHz is also the rating of the IPQ60xx 1.5 GHz speed class.
 
 Every step exceeds the rating for its class, and the top 1.5 GHz steps exceed the highest operating point in the stock device tree (1.800 GHz). The board has no CPU voltage regulator in its device tree (no `cpu-supply`), so the kernel never changes the CPU voltage. The `opp-microvolt` values in the new entries are copied from the class ceiling and have no effect. Every step runs at whatever fixed voltage the board supplies. Any step may cause a hang, a reboot or wrong results under load. That is what the ladder test is for. [GL.iNet's 1.2 GHz rating](https://www.gl-inet.com/products/gl-axt1800/) · [OpenWrt's 1.512 GHz revision](https://github.com/openwrt/openwrt/blob/v25.12.6/target/linux/qualcommax/patches-6.12/0038-v6.16-arm64-dts-qcom-ipq6018-add-1.5GHz-CPU-Frequency.patch)
 
@@ -70,7 +83,7 @@ The script first measures the stock clock: it hashes a random block on all four 
 
 - checks that the clock driver reports the requested clock
 - runs 5 rounds of the same hashing and compares every core's result with the reference, which catches silent calculation errors as well as hangs
-- compares the speed-up with the clock ratio. Hashing scales with the clock, so a much smaller speed-up means the CPU is not running at the reported clock
+- compares the speed-up with the clock ratio and fails the step below 98% of it (`MIN_SCALING`). Hashing scales with the clock, so a smaller speed-up means the CPU is not running at the reported clock
 - stops if the clock drops during a round (thermal throttling) or the CPU passes 95 °C
 
 It stops at the first step that fails, prints a summary with the highest step that passed, and switches boost off however it ends (also on Ctrl-C or a dropped SSH session). If the router hangs, power-cycle it: it comes back at stock clocks. The last `round ... running` line in `ladder.log` shows where it stopped.
@@ -78,7 +91,7 @@ It stops at the first step that fails, prints a summary with the highest step th
 A short pass is not proof of stability. Soak the highest passing step for longer, for example 10 minutes:
 
 ```sh
-ssh root@$router 'ROUNDS=300 STEPS=1488000 sh -s' < boost-ladder.sh | tee soak.log
+ssh root@$router 'ROUNDS=300 STEPS=1512000 sh -s' < boost-ladder.sh | tee soak.log
 ```
 
 Other settings are listed at the top of the script.
@@ -93,7 +106,7 @@ curl.exe -fLO https://raw.githubusercontent.com/miercolesv/axt1800-oc/main/boost
 scp axt1800-boost-ppe-nss-20261129T185655Z-sysupgrade.bin boost-flash.sh root@192.168.1.1:/tmp/
 ssh root@192.168.1.1 sh /tmp/boost-flash.sh /tmp/axt1800-boost-ppe-nss-20261129T185655Z-sysupgrade.bin
 cmd /c "ssh root@192.168.1.1 sh -s < boost-ladder.sh" | Tee-Object ladder.log
-cmd /c "ssh root@192.168.1.1 ROUNDS=300 STEPS=1488000 sh -s < boost-ladder.sh" | Tee-Object soak.log
+cmd /c "ssh root@192.168.1.1 ROUNDS=300 STEPS=1512000 sh -s < boost-ladder.sh" | Tee-Object soak.log
 ```
 
 Plain `scp` needs an SFTP server on the router, which ppe-nss has. On firmware with Dropbear, use `scp -O`.
@@ -112,7 +125,7 @@ Turning boost on immediately raises the clock limit to the top step, so set your
 
 ```sh
 cpu=/sys/devices/system/cpu/cpufreq
-echo 1 > $cpu/boost; echo 1488000 > $cpu/policy0/scaling_max_freq
+echo 1 > $cpu/boost; echo 1512000 > $cpu/policy0/scaling_max_freq
 ```
 
 `echo 0 > $cpu/boost` returns to stock clocks at once. To use a step at every boot, put that line before `exit 0` in `/etc/rc.local`, but only after a long soak test at that step. Watch the temperature with `cat /sys/class/thermal/thermal_zone*/temp` and the kernel log with `logread -f`.

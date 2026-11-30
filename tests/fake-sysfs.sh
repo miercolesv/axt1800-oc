@@ -9,9 +9,9 @@ mkdir -p "$p" "$d/sys/class/thermal/thermal_zone0" "$d/sysinfo"
 echo glinet,gl-axt1800 >"$d/sysinfo/board_name"
 echo 0 >"$c/boost"
 # Like a kernel that has had boost on once: cpuinfo_max_freq stays at the top step.
-echo "1560000" >"$p/cpuinfo_max_freq"
+echo "1512000" >"$p/cpuinfo_max_freq"
 echo "864000 1056000 1200000 " >"$p/scaling_available_frequencies"
-echo "1272000 1344000 1416000 1488000 1560000 " >"$p/scaling_boost_frequencies"
+echo "1272000 1344000 1416000 1488000 1512000 " >"$p/scaling_boost_frequencies"
 echo "performance schedutil " >"$p/scaling_available_governors"
 echo schedutil >"$p/scaling_governor"
 echo 1200000 >"$p/scaling_max_freq"
@@ -32,7 +32,7 @@ while [ ! -e "$d/stop" ]; do
 	fi
 	if [ "$(cat "$p/scaling_governor")" = performance ]; then
 		put "$(cat "$p/scaling_max_freq")" "$p/cpuinfo_cur_freq"
-		[ "$(cat "$p/cpuinfo_cur_freq")" = 1560000 ] && echo "TOP CLOCK REACHED" >>"$d/events"
+		[ "$(cat "$p/cpuinfo_cur_freq")" = 1512000 ] && echo "TOP CLOCK REACHED" >>"$d/events"
 	else
 		put 864000 "$p/cpuinfo_cur_freq"
 	fi
