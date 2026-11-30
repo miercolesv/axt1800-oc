@@ -1,7 +1,7 @@
 #!/bin/sh
 # Runs boost-ladder.sh under busybox ash against the fake sysfs in fake-sysfs.sh.
-# Cases: the speed-up check, a bad STEPS value, a wrong hash on one core and an
-# interrupted run. Every case must leave boost off.
+# Cases: the speed-up check, a bad STEPS value, a wrong hash on one core, an
+# interrupted run and a dropped connection. Every case must leave boost off.
 set -u
 here=$(cd "$(dirname "$0")" && pwd)
 ladder=$here/../boost-ladder.sh
@@ -49,6 +49,12 @@ echo "interrupted"; start
 env SYS="$d/sys" SYSINFO="$d/sysinfo" MIB=64 PASSES=40 busybox sh "$ladder" >"$d/log" 2>&1 &
 lpid=$!; sleep 3; kill -TERM "$lpid"; wait "$lpid"
 expect "Boost off"; stop
+
+echo "connection dropped with boost on"; start
+# The reader goes away during the first boost step, like a closed SSH session.
+ladder_env MIB=8 PASSES=8 ROUNDS=5 busybox sh "$ladder" 2>/dev/null | head -n 17 >"$d/log"
+sleep 5
+expect "round 1/5"; stop
 
 if [ "$fails" -ne 0 ]; then echo "$fails check(s) failed"; exit 1; fi
 echo "all tests passed"

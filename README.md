@@ -170,4 +170,4 @@ For a full OpenWrt source build, `axt1800-boost.patch` adds the same ladder to t
 
 ## Tests
 
-`tests/run-ladder-tests.sh` runs `boost-ladder.sh` under busybox ash against a fake cpufreq tree (`tests/fake-sysfs.sh`). It covers the speed-up check, a wrong hash on one core, a bad `STEPS` value and an interrupted run, and checks that each one leaves boost off. `tests/check_metadata.py` lists the metadata blocks at the end of a sysupgrade image and checks their CRCs.
+`tests/run-ladder-tests.sh` runs `boost-ladder.sh` under busybox ash against a fake cpufreq tree (`tests/fake-sysfs.sh`). It covers the speed-up check, a wrong hash on one core, a bad `STEPS` value and an interrupted run and a dropped connection, and checks that each one leaves boost off. `tests/check_metadata.py` lists the metadata blocks at the end of a sysupgrade image and checks their CRCs.

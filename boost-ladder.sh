@@ -93,6 +93,8 @@ pids=
 # shellcheck disable=SC2317  # called by the EXIT trap
 cleanup() {
 	trap - EXIT
+	# Output may have nowhere to go now; keep going until boost is off.
+	trap '' PIPE
 	# shellcheck disable=SC2086
 	[ -z "$pids" ] || kill $pids 2>/dev/null || true
 	echo 0 >"$cpu/boost" 2>/dev/null || true
@@ -101,7 +103,9 @@ cleanup() {
 	log "Boost off, governor '$governor' restored, clock limit $(mhz "$(cat "$p/scaling_max_freq")")."
 }
 trap cleanup EXIT
-trap 'exit 130' HUP INT TERM
+# A closed SSH session sends no hangup; the next write raises SIGPIPE, which
+# would otherwise end the script without running cleanup.
+trap 'exit 130' HUP INT TERM PIPE
 
 # --------------------------------------------------------------- workload
 

@@ -74,12 +74,16 @@ governor=$(cat "$p/scaling_governor")
 # shellcheck disable=SC2317  # called by the EXIT trap
 cleanup() {
 	trap - EXIT
+	# Output may have nowhere to go now; keep going until boost is off.
+	trap '' PIPE
 	echo 0 >"$cpu/boost" 2>/dev/null || true
 	echo "$governor" >"$p/scaling_governor" 2>/dev/null || true
 	log "Boost off, governor '$governor' restored, clock limit $(mhz "$(cat "$p/scaling_max_freq")")."
 }
 trap cleanup EXIT
-trap 'exit 130' HUP INT TERM
+# A closed SSH session sends no hangup; the next write raises SIGPIPE, which
+# would otherwise end the script without running cleanup.
+trap 'exit 130' HUP INT TERM PIPE
 
 # --------------------------------------------------------------- benchmark
 
