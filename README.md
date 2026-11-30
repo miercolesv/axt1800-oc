@@ -7,7 +7,7 @@ These images give the GL.iNet Slate AX a ladder of experimental boost clocks, en
 | IPQ6000 | 1.200 GHz | 1.272, 1.344, 1.416, 1.488, 1.560 | +30.0% |
 | 1.5 GHz | 1.512 GHz | 1.584, 1.656, 1.728, 1.824, 1.896, 1.968 | +30.16% |
 
-To find your class, run `cat /sys/devices/system/cpu/cpufreq/policy0/cpuinfo_max_freq` on the router. It prints 1200000 or 1512000 (kHz). All steps are whole 24 MHz PLL steps. The 1.5 GHz ladder goes from 1.728 to 1.824 GHz because the stock table already has a 1.800 GHz entry for the unlimited class.
+To find your class, run `cat /sys/devices/system/cpu/cpufreq/policy0/scaling_available_frequencies` on the router. The highest value is 1200000 or 1512000 (kHz). All steps are whole 24 MHz PLL steps. The 1.5 GHz ladder goes from 1.728 to 1.824 GHz because the stock table already has a 1.800 GHz entry for the unlimited class.
 
 Every step exceeds the rating for its class, and the top 1.5 GHz steps exceed the highest operating point in the stock device tree (1.800 GHz). The board has no CPU voltage regulator in its device tree (no `cpu-supply`), so the kernel never changes the CPU voltage. The `opp-microvolt` values in the new entries are copied from the class ceiling and have no effect. Every step runs at whatever fixed voltage the board supplies. Any step may cause a hang, a reboot or wrong results under load. That is what the ladder test is for. [GL.iNet's 1.2 GHz rating](https://www.gl-inet.com/products/gl-axt1800/) · [OpenWrt's 1.512 GHz revision](https://github.com/openwrt/openwrt/blob/v25.12.6/target/linux/qualcommax/patches-6.12/0038-v6.16-arm64-dts-qcom-ipq6018-add-1.5GHz-CPU-Frequency.patch)
 

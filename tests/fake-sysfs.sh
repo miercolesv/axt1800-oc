@@ -8,7 +8,9 @@ p=$c/policy0
 mkdir -p "$p" "$d/sys/class/thermal/thermal_zone0" "$d/sysinfo"
 echo glinet,gl-axt1800 >"$d/sysinfo/board_name"
 echo 0 >"$c/boost"
-echo "1200000" >"$p/cpuinfo_max_freq"
+# Like a kernel that has had boost on once: cpuinfo_max_freq stays at the top step.
+echo "1560000" >"$p/cpuinfo_max_freq"
+echo "864000 1056000 1200000 " >"$p/scaling_available_frequencies"
 echo "1272000 1344000 1416000 1488000 1560000 " >"$p/scaling_boost_frequencies"
 echo "performance schedutil " >"$p/scaling_available_governors"
 echo schedutil >"$p/scaling_governor"

@@ -63,7 +63,12 @@ esac
 [ "$(cat "$cpu/boost")" = 0 ] || die "boost is already on; run: echo 0 > $cpu/boost"
 grep -qw performance "$p/scaling_available_governors" || die "the performance governor is missing"
 
-stock=$(cat "$p/cpuinfo_max_freq")
+# The highest non-boost frequency. Not cpuinfo_max_freq: the kernel leaves that
+# at the top boost step after boost has been on once since boot.
+stock=0
+# shellcheck disable=SC2013  # one line of space-separated values
+for f in $(cat "$p/scaling_available_frequencies"); do [ "$f" -le "$stock" ] || stock=$f; done
+[ "$stock" -gt 0 ] || die "the kernel lists no CPU frequencies"
 # Word splitting on purpose: it trims the trailing space the kernel prints.
 # shellcheck disable=SC2046,SC2005
 available=$(echo $(cat "$p/scaling_boost_frequencies"))
