@@ -1,0 +1,68 @@
+[project]
+site_name = "AXT1800 CPU boost"
+site_description = "Tested CPU boost for the GL.iNet GL-AXT1800 (Slate AX) on OpenWrt, ppe-nss and ImmortalWrt."
+site_url = "https://miercolesv.github.io/axt1800-oc/"
+repo_url = "https://github.com/miercolesv/axt1800-oc"
+repo_name = "miercolesv/axt1800-oc"
+edit_uri = "edit/main/docs/"
+
+nav = [
+  { "Overview" = "index.md" },
+  { "Install" = "install.md" },
+  { "Test and enable" = "test.md" },
+  { "Build images" = "build.md" },
+  { "RAM boot (serial)" = "ram-boot.md" },
+  { "How it works" = "how-it-works.md" },
+  { "Troubleshooting" = "troubleshooting.md" },
+]
+
+[project.theme]
+language = "en"
+features = [
+  "content.action.edit",
+  "content.code.copy",
+  "content.tabs.link",
+  "navigation.footer",
+  "navigation.instant",
+  "navigation.top",
+  "navigation.tracking",
+  "search.highlight",
+  "toc.follow",
+]
+
+[project.theme.icon]
+logo = "lucide/cpu"
+repo = "fontawesome/brands/github"
+
+[[project.theme.palette]]
+media = "(prefers-color-scheme)"
+toggle.icon = "lucide/sun-moon"
+toggle.name = "Switch to light mode"
+
+[[project.theme.palette]]
+media = "(prefers-color-scheme: light)"
+scheme = "default"
+primary = "teal"
+accent = "teal"
+toggle.icon = "lucide/sun"
+toggle.name = "Switch to dark mode"
+
+[[project.theme.palette]]
+media = "(prefers-color-scheme: dark)"
+scheme = "slate"
+primary = "teal"
+accent = "teal"
+toggle.icon = "lucide/moon"
+toggle.name = "Switch to system preference"
+
+[project.markdown_extensions]
+admonition = {}
+attr_list = {}
+md_in_html = {}
+tables = {}
+toc.permalink = true
+pymdownx.details = {}
+pymdownx.highlight.anchor_linenums = true
+pymdownx.inlinehilite = {}
+pymdownx.superfences = {}
+pymdownx.tabbed.alternate_style = true
