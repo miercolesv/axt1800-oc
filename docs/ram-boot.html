@@ -1,0 +1,73 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>RAM boot (serial) · AXT1800 CPU boost</title>
+<meta name="description" content="Try the GL-AXT1800 boost steps from RAM over a serial console, without writing to flash.">
+<link rel="stylesheet" href="assets/site.css">
+</head>
+<body>
+<div class="layout">
+<aside class="sidebar">
+  <a class="brand" href="./">AXT1800 CPU boost<small>GL.iNet Slate AX overclock</small></a>
+  <nav>
+    <a href="./">Overview</a>
+    <a href="install.html">Install</a>
+    <a href="test.html">Test and enable</a>
+    <a href="build.html">Build images</a>
+    <a href="ram-boot.html" aria-current="page">RAM boot (serial)</a>
+    <a href="how-it-works.html">How it works</a>
+    <a href="troubleshooting.html">Troubleshooting</a>
+  </nav>
+  <div class="repo"><a href="https://github.com/miercolesv/axt1800-oc">Repository</a> · <a href="https://github.com/miercolesv/axt1800-oc/releases/latest">Downloads</a></div>
+</aside>
+<main>
+  <h1>RAM boot (serial)</h1>
+  <p class="lead">Boot a boosted OpenWrt 25.12.6 from RAM, test it, and power-cycle back to your installed firmware. Nothing is written to flash.</p>
+
+  <p>You need a 3.3 V USB-to-TTL serial adapter and a TFTP server on your computer. If you just want the boost, <a href="install.html">flashing over SSH</a> is simpler; this route is for trying it without touching the installed firmware.</p>
+
+  <div class="callout warn">
+    <strong>Do not flash the RAM image.</strong>
+    <p><code>axt1800-boost-openwrt-25.12.6-initramfs.itb</code> is a U-Boot RAM image. Flashing it through LuCI, sysupgrade or the recovery page can leave the router unbootable.</p>
+  </div>
+
+  <ol class="steps">
+    <li>
+      <b>Prepare the image</b>
+      <p>Download <code>axt1800-boost-openwrt-25.12.6-initramfs.itb</code> from the <a href="https://github.com/miercolesv/axt1800-oc/releases/latest">latest release</a> and check it against <code>SHA256SUMS</code>. Put it in your TFTP server's root folder as <code>axt1800-test.itb</code>.</p>
+    </li>
+    <li>
+      <b>Connect the computer</b>
+      <p>Wire the computer to a LAN port and give it the address <code>192.168.1.2</code>, netmask <code>255.255.255.0</code>.</p>
+    </li>
+    <li>
+      <b>Open the serial console</b>
+      <p>Settings: 115200 baud, 8N1, no flow control. Cross TX and RX, connect GND, and leave the adapter's power lead disconnected. The pinout is on page 6 of <a href="https://static.gl-inet.com/www/images/products/datasheet/axt1800_datasheet_20230602.pdf">GL.iNet's AXT1800 datasheet</a>.</p>
+    </li>
+    <li>
+      <b>Stop U-Boot and load the image</b>
+      <p>Power the router normally. At the U-Boot countdown, type the stop sequence it shows (usually <code>gl</code>). Then:</p>
+<pre><code>setenv ipaddr 192.168.1.1
+setenv serverip 192.168.1.2
+tftpboot 0x44000000 axt1800-test.itb</code></pre>
+    </li>
+    <li>
+      <b>Boot it</b>
+<pre><code>bootm 0x44000000#config@cp03-c1</code></pre>
+      <p>The router starts a fresh OpenWrt session in RAM at <code>192.168.1.1</code>, with default settings. The kernel unpacks to about 21 MB from <code>0x41000000</code>, well below the load address.</p>
+    </li>
+    <li>
+      <b>Test</b>
+      <p>Run the <a href="test.html">ladder and benchmark</a> against <code>192.168.1.1</code> as usual. The OpenWrt shell on the serial console shows kernel messages at the same time. A reboot or power-cycle returns to your installed firmware and settings.</p>
+    </li>
+  </ol>
+
+  <nav class="pager"><a href="build.html">← Build images</a><a href="how-it-works.html">How it works →</a></nav>
+  <footer>Experimental CPU boost for the GL-AXT1800. Use at your own risk. Source and issues on <a href="https://github.com/miercolesv/axt1800-oc">GitHub</a>.</footer>
+</main>
+</div>
+<script src="assets/site.js"></script>
+</body>
+</html>

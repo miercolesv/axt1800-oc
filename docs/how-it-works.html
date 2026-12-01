@@ -1,0 +1,85 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>How it works · AXT1800 CPU boost</title>
+<meta name="description" content="How the GL-AXT1800 boost steps are added, switched on and measured.">
+<link rel="stylesheet" href="assets/site.css">
+</head>
+<body>
+<div class="layout">
+<aside class="sidebar">
+  <a class="brand" href="./">AXT1800 CPU boost<small>GL.iNet Slate AX overclock</small></a>
+  <nav>
+    <a href="./">Overview</a>
+    <a href="install.html">Install</a>
+    <a href="test.html">Test and enable</a>
+    <a href="build.html">Build images</a>
+    <a href="ram-boot.html">RAM boot (serial)</a>
+    <a href="how-it-works.html" aria-current="page">How it works</a>
+    <a href="troubleshooting.html">Troubleshooting</a>
+  </nav>
+  <div class="repo"><a href="https://github.com/miercolesv/axt1800-oc">Repository</a> · <a href="https://github.com/miercolesv/axt1800-oc/releases/latest">Downloads</a></div>
+</aside>
+<main>
+  <h1>How it works</h1>
+  <p class="lead">The boost is a handful of extra entries in the CPU's clock table. This page covers where they live, how they are switched on and how their effect is measured.</p>
+
+  <h2 id="table">The CPU clock table</h2>
+  <p>The kernel takes the CPU's allowed clocks from the board's device tree. Each entry (an <em>operating point</em>) names a frequency and the chip versions it applies to. The AXT1800's IPQ60xx chips come in speed classes, fused into each chip, and the kernel enables only the entries for that class:</p>
+  <div class="table-wrap"><table>
+    <thead><tr><th>Stock entry</th><th>IPQ6000 (bit 2)</th><th>1.5 GHz class (bit 1)</th><th>Unlimited (bit 0)</th></tr></thead>
+    <tbody>
+      <tr><td>864 MHz, 1.056 GHz</td><td>yes</td><td>yes</td><td>yes</td></tr>
+      <tr><td>1.200 GHz</td><td>yes</td><td></td><td></td></tr>
+      <tr><td>1.320 GHz, 1.440 GHz</td><td></td><td>yes</td><td>yes</td></tr>
+      <tr><td>1.512 GHz</td><td></td><td>yes</td><td></td></tr>
+      <tr><td>1.608 GHz, 1.800 GHz</td><td></td><td></td><td>yes</td></tr>
+    </tbody>
+  </table></div>
+  <p>The images add entries marked <code>turbo-mode</code> for the IPQ6000 and 1.5 GHz classes. Every step is a whole multiple of 24 MHz, the reference clock the CPU's clock generator multiplies.</p>
+
+  <h2 id="boost">Boost: off until you switch it on</h2>
+  <p>The kernel treats <code>turbo-mode</code> entries as boost frequencies. They are listed in <code>scaling_boost_frequencies</code> but unused until <code>/sys/devices/system/cpu/cpufreq/boost</code> is set to 1, and that switch starts at 0 on every boot (checked in the kernel source for 6.12 and 6.18). So a boosted image boots and runs exactly like the official one until you switch boost on, and a power-cycle always undoes it.</p>
+  <p>Switching boost on immediately raises the clock limit to the top boost step. The scripts and the <code>rc.local</code> line therefore set the limit to the chosen step right after, and the scripts do it while the <code>schedutil</code> governor keeps the idle CPU at a low clock.</p>
+
+  <h2 id="voltage">The voltage does not change</h2>
+  <p>The AXT1800's device tree has no CPU voltage regulator (no <code>cpu-supply</code>), so the kernel never changes the CPU voltage: every clock runs at the fixed voltage the board supplies. The voltage values in the new entries are copied from the stock ceiling and have no effect.</p>
+  <p>Extra voltage is the main cause of long-term wear from overclocking, and it is absent here. A higher clock at the same voltage mostly means a little more heat. The realistic risk is instability, meaning calculation errors or freezes, and that is what <a href="test.html">the ladder test</a> looks for.</p>
+
+  <h2 id="measuring">Measuring the real speed</h2>
+  <p>The clock driver reports the clock it programmed, not the speed the CPU achieves. The scripts measure the speed instead. Each round does the same fixed work, so its time is inversely proportional to the real clock:</p>
+<pre><code>real clock = stock clock × (stock round time ÷ round time at the step)</code></pre>
+  <p>On the tested IPQ6000, with stock rounds of 3300 ms:</p>
+  <div class="table-wrap"><table>
+    <thead><tr><th>Driver reports</th><th class="num">Expected round</th><th class="num">Measured round</th><th class="num">Runs like</th></tr></thead>
+    <tbody>
+      <tr><td>1.488 GHz</td><td class="num">2661 ms</td><td class="num">2650 ms</td><td class="num">1494 MHz</td></tr>
+      <tr><td>1.512 GHz</td><td class="num">2619 ms</td><td class="num">2610 ms</td><td class="num">1517 MHz</td></tr>
+      <tr><td>1.536 GHz</td><td class="num">2578 ms</td><td class="num">2600 ms</td><td class="num">1523 MHz</td></tr>
+      <tr><td>1.608 GHz</td><td class="num">2463 ms</td><td class="num">2590 ms</td><td class="num">1529 MHz</td></tr>
+      <tr><td>1.680 GHz</td><td class="num">2357 ms</td><td class="num">2600 ms</td><td class="num">1523 MHz</td></tr>
+    </tbody>
+  </table></div>
+  <p>Up to 1.512 GHz the measured times match the expected ones within 0.5%, which shows the method tracks the clock. Above it the round time stays at about 2600 ms: the CPU runs at about 1.52 GHz however high the requested clock. The test used a block that fits in the CPU cache, so memory speed plays no part. OpenSSL AES-256-GCM, which uses the CPU's crypto instructions, and ChaCha20-Poly1305, which uses its vector unit, flatten at the same point. The cause of the cap is unknown; 1.512 GHz is also the rating of the 1.5 GHz speed class.</p>
+
+  <h2 id="image">What changes in the image</h2>
+  <p>A sysupgrade image is a tar archive holding the kernel and the root filesystem, followed by a metadata block that <code>sysupgrade</code> checks. The kernel file is a U-Boot FIT image containing the compressed kernel and the board's device tree, each protected by CRC32 and SHA-1 hashes.</p>
+  <ul>
+    <li>The builder adds the boost entries to the device tree and recalculates the device tree's hashes.</li>
+    <li>It rebuilds the tar archive with the new kernel file, keeping the root filesystem and the other entries byte for byte.</li>
+    <li>It copies the metadata unchanged and recalculates its checksum.</li>
+  </ul>
+  <p>Official OpenWrt, ppe-nss and ImmortalWrt AXT1800 images carry no signature block. An image with one would be refused, since a signature cannot survive the change.</p>
+
+  <h3 id="names">Node names</h3>
+  <p>Some steps share a frequency with an entry of another class. The IPQ6000's 1.512 GHz step matches the 1.5 GHz class's stock entry. Custom ladders can also match the unlimited class's stock 1.608 GHz entry or the other class's boost steps. The kernel skips the other class's entry, so duplicate frequencies are fine, but the node names must differ. In device tree source, a second node with the same name merges into the first and silently changes the stock entry's class. The builder and the source patch name such nodes <code>opp-…-boost</code>.</p>
+
+  <nav class="pager"><a href="ram-boot.html">← RAM boot (serial)</a><a href="troubleshooting.html">Troubleshooting →</a></nav>
+  <footer>Experimental CPU boost for the GL-AXT1800. Use at your own risk. Source and issues on <a href="https://github.com/miercolesv/axt1800-oc">GitHub</a>.</footer>
+</main>
+</div>
+<script src="assets/site.js"></script>
+</body>
+</html>

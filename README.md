@@ -1,5 +1,7 @@
 # GL-AXT1800 CPU boost ladder
 
+**Documentation: [miercolesv.github.io/axt1800-oc](https://miercolesv.github.io/axt1800-oc/)**: install, testing, building and how it works, with macOS/Linux and Windows commands.
+
 These images give the GL.iNet Slate AX a ladder of experimental boost clocks above the stock CPU ceiling. The kernel picks the ladder for the chip's speed class. Boost is off at every boot, so a power-cycle always brings the router back to stock clocks.
 
 | Speed class | Stock ceiling | Boost steps (GHz) | Top step |

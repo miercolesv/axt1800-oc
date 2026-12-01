@@ -1,0 +1,69 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Troubleshooting · AXT1800 CPU boost</title>
+<meta name="description" content="Fixes for common problems with the GL-AXT1800 boost scripts and images.">
+<link rel="stylesheet" href="assets/site.css">
+</head>
+<body>
+<div class="layout">
+<aside class="sidebar">
+  <a class="brand" href="./">AXT1800 CPU boost<small>GL.iNet Slate AX overclock</small></a>
+  <nav>
+    <a href="./">Overview</a>
+    <a href="install.html">Install</a>
+    <a href="test.html">Test and enable</a>
+    <a href="build.html">Build images</a>
+    <a href="ram-boot.html">RAM boot (serial)</a>
+    <a href="how-it-works.html">How it works</a>
+    <a href="troubleshooting.html" aria-current="page">Troubleshooting</a>
+  </nav>
+  <div class="repo"><a href="https://github.com/miercolesv/axt1800-oc">Repository</a> · <a href="https://github.com/miercolesv/axt1800-oc/releases/latest">Downloads</a></div>
+</aside>
+<main>
+  <h1>Troubleshooting</h1>
+  <p class="lead">Common problems and what to do about them.</p>
+
+  <h2 id="no-such-file">"No such file or directory" from scp</h2>
+  <p>The file is not in the folder your terminal is in. Run the commands from the folder where you downloaded the files, or check what is there with <code>ls *.bin</code> (<code>dir *.bin</code> on Windows). Browsers may rename a repeated download, for example adding <code>(1)</code>; downloading with <code>curl</code> as on the <a href="install.html">install page</a> avoids that.</p>
+
+  <h2 id="scp-sftp">scp fails with an sftp or "scp: not found" error</h2>
+  <p>Use the copy line for your firmware. OpenWrt and ImmortalWrt (Dropbear) need <code>scp -O</code>; ppe-nss (OpenSSH) needs plain <code>scp</code>.</p>
+
+  <h2 id="stale">A script behaves like an older version</h2>
+  <p>GitHub caches files on <code>raw.githubusercontent.com</code> for up to 5 minutes, so a download right after a change can return the previous version. Wait a few minutes and download again, or use a link with a commit ID in place of <code>main</code>, which is never stale.</p>
+
+  <h2 id="already-on">"STOP: boost is already on"</h2>
+  <p>Boost was left on: by a run of an older script version that lost its SSH connection, by your <code>rc.local</code> line, or by hand. Current scripts switch it off on any exit. To run a test, switch it off first:</p>
+<pre><code>echo 0 &gt; /sys/devices/system/cpu/cpufreq/boost</code></pre>
+  <p>If an old run might still be going on the router, this stops it and resets the clock settings:</p>
+<pre><code>for d in /tmp/boost-ladder.*; do [ -d $d ] &amp;&amp; kill ${d##*.} 2&gt;/dev/null; done
+sleep 2
+echo 0 &gt; /sys/devices/system/cpu/cpufreq/boost
+echo schedutil &gt; /sys/devices/system/cpu/cpufreq/policy0/scaling_governor
+rm -rf /tmp/boost-ladder.*</code></pre>
+
+  <h2 id="no-boost">"no boost switch" or "no boost frequencies"</h2>
+  <p>The firmware running on the router has no boost steps: the flash has not happened, or a later update replaced the boosted image. <a href="install.html">Flash a boosted image</a> again.</p>
+
+  <h2 id="powershell">PowerShell: "The '&lt;' operator is reserved for future use"</h2>
+  <p>PowerShell has no input redirection. Run the script through <code>cmd /c</code>, as in the Windows tabs on the <a href="test.html">test page</a>.</p>
+
+  <h2 id="host-key">ssh warns that the host key changed</h2>
+  <p>A flash that keeps settings keeps the router's SSH key, so this warning is unexpected after one. Check that you are connecting to the right address before accepting a new key. After a flash that erased settings, such as U-Boot recovery, a new key is normal: remove the old one with <code>ssh-keygen -R</code> and the router's address.</p>
+
+  <h2 id="unstable">The router freezes or reboots after enabling boost at boot</h2>
+  <p>The step is not stable on your unit. Delete the line from <code>/etc/rc.local</code>, or pick a lower step. If the router does not stay up long enough to log in, start it in OpenWrt failsafe mode (press the reset button briefly while the LED blinks fast during boot). Failsafe does not run <code>rc.local</code>; log in with <code>ssh root@192.168.1.1</code>, run <code>mount_root</code> and remove the line.</p>
+
+  <h2 id="flat">Higher steps pass but are not faster</h2>
+  <p>That is the chip's real ceiling: the driver reports the clock, but the CPU does not run faster. The ladder fails such steps with "speed-up is below 98% of the clock ratio". Keep the highest step whose <em>runs like</em> figure still matches its clock. <a href="how-it-works.html#measuring">Why</a>.</p>
+
+  <nav class="pager"><a href="how-it-works.html">← How it works</a><a href="./">Overview →</a></nav>
+  <footer>Experimental CPU boost for the GL-AXT1800. Use at your own risk. Source and issues on <a href="https://github.com/miercolesv/axt1800-oc">GitHub</a>.</footer>
+</main>
+</div>
+<script src="assets/site.js"></script>
+</body>
+</html>
