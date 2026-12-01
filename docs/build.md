@@ -2,6 +2,16 @@
 
 `build_images.py` turns an official AXT1800 image into a boosted one. Use it for firmware without a prebuilt image, or to check the published ones.
 
+## Automatic releases
+
+A [GitHub Actions workflow](https://github.com/miercolesv/axt1800-oc/actions/workflows/release.yml) runs every day at 05:23 UTC. It checks the current stable OpenWrt and ImmortalWrt releases and the releases ppe-nss lists. For each one without a boosted release yet, it:
+
+1. downloads the official AXT1800 image and checks it against the published SHA-256;
+2. builds the boosted image with `build_images.py`, the same way as below;
+3. publishes a release named after the firmware release, with the images, `SHA256SUMS` and notes listing each source image and its checksum.
+
+It also removes boosted ppe-nss releases that ppe-nss no longer lists, since their packages can no longer be reinstalled. If a future firmware changes the CPU table, the builder refuses it and the run shows as failed, without affecting the other firmware. The script is `ci/release_builds.py`; `--dry-run` builds everything locally without publishing.
+
 ## Setup
 
 The builder needs Python with `libfdt`. On Debian or Ubuntu:

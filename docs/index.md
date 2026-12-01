@@ -13,7 +13,7 @@ Extra CPU clock steps for the GL.iNet GL-AXT1800 (Slate AX), with scripts to fla
 
 - [**Install**](install.md): check your chip, flash a boosted image over SSH and keep your settings.
 - [**Test and enable**](test.md): find the highest step that really runs faster, then make it the default.
-- [**Build images**](build.md): make a boosted image from any supported firmware release.
+- [**Build images**](build.md): how releases are built, and how to build one yourself.
 - [**How it works**](how-it-works.md): what changes in the image, and how the results are measured.
 
 </div>
@@ -42,12 +42,14 @@ Encryption figures use 16 KiB blocks, the size of bulk VPN and TLS traffic. A 60
 
 ## Supported firmware
 
-| Firmware | How to get a boosted image |
+New firmware releases are built and published automatically every day, as a [GitHub release](https://github.com/miercolesv/axt1800-oc/releases) named after the firmware release, such as `openwrt-25.12.6`.
+
+| Firmware | Boosted images |
 | --- | --- |
-| OpenWrt 25.12.6 | Prebuilt, in the [latest release](https://github.com/miercolesv/axt1800-oc/releases/latest) |
-| ppe-nss 20261129 | Prebuilt, in the latest release |
-| Other ppe-nss releases | [Build it](build.md#ppe-nss) from the release you run |
-| ImmortalWrt 25.12 | [Build it](build.md#immortalwrt-2512) (checked on 25.12.2) |
+| OpenWrt 25.12 | Built automatically for each new stable release |
+| ImmortalWrt 25.12 | Built automatically for each new stable release |
+| ppe-nss | Built automatically for each release ppe-nss lists; removed when ppe-nss drops it |
+| Older releases of the above | [Build it yourself](build.md) from the official image |
 | OpenWrt or ImmortalWrt 24.10 and older | Not supported: their CPU table differs, and the builder refuses it |
 
 !!! warning "Experimental"

@@ -1,0 +1,33 @@
+name: Release images
+
+# Builds and releases boosted images for each new OpenWrt and ImmortalWrt
+# stable release and each ppe-nss release; see ci/release_builds.py.
+on:
+  schedule:
+    - cron: "23 5 * * *"
+  workflow_dispatch:
+    inputs:
+      force:
+        description: Rebuild existing releases and replace their files
+        type: boolean
+        default: false
+
+permissions:
+  contents: write
+
+concurrency:
+  group: release-images
+  cancel-in-progress: false
+
+jobs:
+  release:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7
+      - name: Install libfdt
+        run: sudo apt-get update -q && sudo apt-get install -y -q python3-libfdt
+      - name: Build and release new firmware
+        env:
+          GH_TOKEN: ${{ github.token }}
+          FORCE: ${{ inputs.force && '--force' || '' }}
+        run: /usr/bin/python3 ci/release_builds.py $FORCE

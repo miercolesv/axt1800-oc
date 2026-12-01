@@ -10,17 +10,16 @@ Flash a boosted image over SSH from a computer on the router's network. No seria
 
 Run every command from the same folder, so the downloaded files are where the later commands expect them. Choosing macOS/Linux or Windows on one tab switches all of them.
 
-## 1. Set the router's address and your image
+## 1. Set the router's address and find its release
 
 === "macOS / Linux"
 
     ```sh
     cd ~/Downloads
     router=192.168.1.1
-    # OpenWrt 25.12.6:
-    img=axt1800-boost-openwrt-25.12.6-sysupgrade.bin
-    # or ppe-nss 20261129:
-    # img=axt1800-boost-ppe-nss-20261129T185655Z-sysupgrade.bin
+    tag=$(ssh root@$router 'if [ -r /etc/ppe-release ]; then . /etc/ppe-release; echo $TAG; else . /etc/openwrt_release; echo $DISTRIB_ID-$DISTRIB_RELEASE | tr A-Z a-z; fi')
+    img=axt1800-boost-$tag-sysupgrade.bin
+    echo "$tag"
     ```
 
 === "Windows (PowerShell)"
@@ -28,13 +27,14 @@ Run every command from the same folder, so the downloaded files are where the la
     ```powershell
     cd $HOME\Downloads
     $router = "192.168.1.1"
-    # OpenWrt 25.12.6:
-    $img = "axt1800-boost-openwrt-25.12.6-sysupgrade.bin"
-    # or ppe-nss 20261129:
-    # $img = "axt1800-boost-ppe-nss-20261129T185655Z-sysupgrade.bin"
+    $tag = (ssh "root@$router" 'if [ -r /etc/ppe-release ]; then . /etc/ppe-release; echo $TAG; else . /etc/openwrt_release; echo $DISTRIB_ID-$DISTRIB_RELEASE | tr A-Z a-z; fi').Trim()
+    $img = "axt1800-boost-$tag-sysupgrade.bin"
+    $tag
     ```
 
-Replace the address with your router's. For an image you built yourself, set `img` to its file name and skip the image download in step 3.
+Replace the address with your router's. The last command prints the firmware release the router runs, such as `openwrt-25.12.6`, `immortalwrt-25.12.2` or `ppe-nss-20261129T185655Z-46298065963`. Each boosted release on GitHub has the same name, so the next steps download the image for exactly that release.
+
+To move to another release at the same time, set `tag` to its name from the [Releases page](https://github.com/miercolesv/axt1800-oc/releases). For an image you built yourself, set `img` to its file name and skip the image download in step 3.
 
 ## 2. Check your chip's speed class
 
@@ -58,8 +58,8 @@ A highest value of `1200000` (kHz) is the IPQ6000, with the tested ladder up to 
 
     ```sh
     base=https://github.com/miercolesv/axt1800-oc
-    curl -fLO "$base/releases/latest/download/$img"
-    curl -fLO "$base/releases/latest/download/SHA256SUMS"
+    curl -fLO "$base/releases/download/$tag/$img"
+    curl -fLO "$base/releases/download/$tag/SHA256SUMS"
     for s in boost-flash.sh boost-ladder.sh bench-openssl.sh; do
       curl -fLO "https://raw.githubusercontent.com/miercolesv/axt1800-oc/main/$s"
     done
@@ -70,8 +70,8 @@ A highest value of `1200000` (kHz) is the IPQ6000, with the tested ladder up to 
 
     ```powershell
     $base = "https://github.com/miercolesv/axt1800-oc"
-    curl.exe -fLO "$base/releases/latest/download/$img"
-    curl.exe -fLO "$base/releases/latest/download/SHA256SUMS"
+    curl.exe -fLO "$base/releases/download/$tag/$img"
+    curl.exe -fLO "$base/releases/download/$tag/SHA256SUMS"
     curl.exe -fLO "https://raw.githubusercontent.com/miercolesv/axt1800-oc/main/boost-flash.sh"
     curl.exe -fLO "https://raw.githubusercontent.com/miercolesv/axt1800-oc/main/boost-ladder.sh"
     curl.exe -fLO "https://raw.githubusercontent.com/miercolesv/axt1800-oc/main/bench-openssl.sh"
@@ -80,6 +80,9 @@ A highest value of `1200000` (kHz) is the IPQ6000, with the tested ladder up to 
     ```
 
 The last command checks the image against the release's checksums and must print `OK`. `shasum` comes with macOS and most Linux systems; `sha256sum -c` works the same.
+
+!!! note "Download fails with error 404"
+    There is no boosted image for that release. Images are built automatically for the current stable OpenWrt and ImmortalWrt releases and for the ppe-nss releases ppe-nss lists. Upgrade the router to one of those first, set `tag` to one of them, or [build the image yourself](build.md).
 
 !!! tip "Download with curl, not a Windows clone"
     A repository cloned on Windows can convert the scripts to Windows line endings, which the router's shell cannot run.
